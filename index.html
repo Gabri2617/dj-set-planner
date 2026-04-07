@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DJ Set Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --bg2: #161616;
+      --bg3: #1e1e1e;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #f0f0f0;
+      --text2: #888;
+      --text3: #555;
+      --accent: #c8f060;
+      --accent2: #a0d040;
+      --blue: #5b9cf6;
+      --blue-bg: rgba(91,156,246,0.1);
+      --teal-bg: rgba(80,210,160,0.1);
+      --teal: #50d2a0;
+      --amber: #f0a030;
+      --amber-bg: rgba(240,160,48,0.1);
+      --radius: 10px;
+      --radius-lg: 16px;
+      --mono: 'DM Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Layout */
+    .wrapper { max-width: 800px; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+
+    /* Header */
+    .header { margin-bottom: 3rem; }
+    .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; }
+    .logo-icon { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .logo-icon svg { width: 18px; height: 18px; }
+    .logo-name { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--text); letter-spacing: -0.3px; }
+    .header h1 { font-size: 32px; font-weight: 600; letter-spacing: -1px; line-height: 1.2; color: var(--text); }
+    .header h1 span { color: var(--accent); }
+    .header p { font-size: 15px; color: var(--text2); margin-top: 8px; }
+
+    /* Steps */
+    .step { margin-bottom: 2.5rem; }
+    .step-label { font-family: var(--mono); font-size: 11px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+
+    /* Upload zone */
+    .upload-zone {
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: var(--bg2);
+    }
+    .upload-zone:hover { border-color: var(--accent); background: rgba(200,240,96,0.03); }
+    .upload-zone.loaded { border-color: var(--teal); border-style: solid; }
+    .upload-zone strong { font-size: 16px; font-weight: 500; color: var(--text); display: block; margin-bottom: 6px; }
+    .upload-zone p { font-size: 13px; color: var(--text2); }
+    #file-input { display: none; }
+
+    .demo-btn {
+      margin-top: 14px;
+      padding: 7px 16px;
+      font-size: 12px;
+      font-family: var(--mono);
+      background: transparent;
+      border: 1px solid var(--border2);
+      color: var(--text2);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .demo-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Params grid */
+    .params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .param-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .param-card label { font-size: 11px; font-family: var(--mono); color: var(--text3); display: block; margin-bottom: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .param-card select {
+      width: 100%; background: var(--bg3); border: 0.5px solid var(--border2); color: var(--text);
+      border-radius: 6px; padding: 8px 10px; font-size: 14px; font-family: var(--sans);
+      appearance: none; cursor: pointer;
+    }
+    .param-card input[type=range] {
+      width: 100%; accent-color: var(--accent); cursor: pointer;
+    }
+    .param-val { font-size: 20px; font-weight: 600; color: var(--accent); margin-top: 6px; font-family: var(--mono); }
+
+    /* Generate button */
+    .gen-btn {
+      width: 100%; padding: 14px;
+      background: var(--accent); color: #0d0d0d;
+      font-size: 15px; font-weight: 600; font-family: var(--sans);
+      border: none; border-radius: var(--radius); cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: -0.2px;
+    }
+    .gen-btn:hover { background: var(--accent2); }
+    .gen-btn:active { transform: scale(0.99); }
+    .gen-btn:disabled { background: var(--bg3); color: var(--text3); cursor: not-allowed; }
+
+    /* Stats */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .stat { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    .stat .slabel { font-size: 11px; font-family: var(--mono); color: var(--text3); margin-bottom: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .stat .sval { font-size: 22px; font-weight: 600; color: var(--accent); font-family: var(--mono); }
+
+    /* Track list */
+    .set-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .set-title { font-size: 16px; font-weight: 500; color: var(--text); }
+    .set-badge { font-size: 11px; font-family: var(--mono); padding: 4px 10px; border-radius: 99px; background: var(--teal-bg); color: var(--teal); }
+
+    .track-list { border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .track-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 64px 64px 28px;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 0.5px solid var(--border);
+      transition: background 0.1s;
+    }
+    .track-row:last-child { border-bottom: none; }
+    .track-row:hover { background: var(--bg2); }
+    .track-row.thead {
+      background: var(--bg3);
+      font-size: 10px; font-family: var(--mono); color: var(--text3);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 8px 16px;
+    }
+    .track-row.thead:hover { background: var(--bg3); }
+    .track-num { font-family: var(--mono); font-size: 12px; color: var(--text3); }
+    .track-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bpm { font-family: var(--mono); font-size: 13px; color: var(--text2); }
+    .key-badge {
+      display: inline-block; padding: 3px 8px; border-radius: 99px;
+      font-size: 11px; font-family: var(--mono); font-weight: 500; text-align: center;
+    }
+    .key-a { background: var(--teal-bg); color: var(--teal); }
+    .key-b { background: var(--blue-bg); color: var(--blue); }
+    .key-unk { background: var(--bg3); color: var(--text3); }
+    .compat-dot { width: 8px; height: 8px; border-radius: 50%; margin: 0 auto; }
+    .compat-ok { background: var(--teal); }
+    .compat-warn { background: var(--amber); }
+
+    /* Legend */
+    .legend { display: flex; gap: 16px; margin-top: 12px; padding: 10px 14px; background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); font-family: var(--mono); }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Notice */
+    .notice {
+      background: var(--bg2); border-left: 2px solid var(--border2);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 10px 14px; font-size: 13px; color: var(--text2); margin-bottom: 1.5rem;
+    }
+
+    /* Footer */
+    .footer { margin-top: 4rem; padding-top: 2rem; border-top: 0.5px solid var(--border); text-align: center; font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+    @media (max-width: 520px) {
+      .params-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+      .track-row { grid-template-columns: 28px 1fr 52px 52px 20px; padding: 10px 12px; gap: 6px; }
+      .header h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="9" cy="9" r="7" stroke="#0d0d0d" stroke-width="1.5"/>
+          <circle cx="9" cy="9" r="2" fill="#0d0d0d"/>
+          <line x1="9" y1="2" x2="9" y2="5" stroke="#0d0d0d" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="logo-name">setplanner.app</span>
+    </div>
+    <h1>Build your set.<br /><span>Scientifically.</span></h1>
+    <p>Upload your Rekordbox library — get a harmonically perfect set in seconds.</p>
+  </div>
+
+  <!-- Step 1: Upload -->
+  <div class="step">
+    <div class="step-label">01 — Library</div>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+      <strong>Drop your Rekordbox XML here</strong>
+      <p>In Rekordbox: File → Export Collection in XML Format</p>
+      <button class="demo-btn" onclick="event.stopPropagation(); loadDemo()">Try with demo tracks</button>
+    </div>
+    <input type="file" id="file-input" accept=".xml" onchange="handleFile(event)" />
+  </div>
+
+  <!-- Step 2: Params -->
+  <div class="step" id="params-step" style="display:none">
+    <div class="step-label">02 — Set parameters</div>
+    <div class="params-grid">
+      <div class="param-card">
+        <label>Set length</label>
+        <input type="range" min="4" max="20" value="8" step="1" id="set-length"
+          oninput="document.getElementById('len-val').textContent=this.value+' tracks'" />
+        <div class="param-val" id="len-val">8 tracks</div>
+      </div>
+      <div class="param-card">
+        <label>Vibe</label>
+        <select id="vibe">
+          <option value="warmup">Warm-up</option>
+          <option value="peak" selected>Peak time</option>
+          <option value="closing">Closing</option>
+        </select>
+      </div>
+      <div class="param-card">
+        <label>Start key (Camelot)</label>
+        <select id="start-key">
+          <option value="any">Any key</option>
+          <option>1A</option><option>1B</option><option>2A</option><option>2B</option>
+          <option>3A</option><option>3B</option><option>4A</option><option>4B</option>
+          <option>5A</option><option>5B</option><option>6A</option><option>6B</option>
+          <option>7A</option><option>7B</option><option>8A</option><option>8B</option>
+          <option>9A</option><option>9B</option><option>10A</option><option>10B</option>
+          <option>11A</option><option>11B</option><option>12A</option><option>12B</option>
+        </select>
+      </div>
+      <div class="param-card">
+        <label>BPM tolerance</label>
+        <input type="range" min="2" max="10" value="4" step="1" id="bpm-tol"
+          oninput="document.getElementById('bpm-val').textContent='±'+this.value+' BPM'" />
+        <div class="param-val" id="bpm-val">±4 BPM</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Generate -->
+  <div class="step" id="btn-step" style="display:none">
+    <div class="step-label">03 — Generate</div>
+    <button class="gen-btn" id="gen-btn" onclick="generateSet()">Generate set →</button>
+  </div>
+
+  <!-- Result -->
+  <div id="result-area"></div>
+
+  <div class="footer">built with claude · camelot wheel algorithm · no data leaves your browser</div>
+</div>
+
+<script>
+const CAMELOT = {
+  '1A':['1A','1B','2A','12A'],'1B':['1B','1A','2B','12B'],
+  '2A':['2A','2B','3A','1A'],'2B':['2B','2A','3B','1B'],
+  '3A':['3A','3B','4A','2A'],'3B':['3B','3A','4B','2B'],
+  '4A':['4A','4B','5A','3A'],'4B':['4B','4A','5B','3B'],
+  '5A':['5A','5B','6A','4A'],'5B':['5B','5A','6B','4B'],
+  '6A':['6A','6B','7A','5A'],'6B':['6B','6A','7B','5B'],
+  '7A':['7A','7B','8A','6A'],'7B':['7B','7A','8B','6B'],
+  '8A':['8A','8B','9A','7A'],'8B':['8B','8A','9B','7B'],
+  '9A':['9A','9B','10A','8A'],'9B':['9B','9A','10B','8B'],
+  '10A':['10A','10B','11A','9A'],'10B':['10B','10A','11B','9B'],
+  '11A':['11A','11B','12A','10A'],'11B':['11B','11A','12B','10B'],
+  '12A':['12A','12B','1A','11A'],'12B':['12B','12A','1B','11B']
+};
+
+let tracks = [];
+
+function camelotCompat(k1, k2) {
+  if (!CAMELOT[k1] || !CAMELOT[k2]) return false;
+  return CAMELOT[k1].includes(k2);
+}
+
+function keyBadge(key) {
+  if (!key || key === '?') return '<span class="key-badge key-unk">?</span>';
+  const side = key.slice(-1);
+  const cls = side === 'A' ? 'key-a' : side === 'B' ? 'key-b' : 'key-unk';
+  return `<span class="key-badge ${cls}">${key}</span>`;
+}
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => parseXML(ev.target.result);
+  reader.readAsText(file);
+}
+
+function parseXML(text) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(text, 'text/xml');
+  const entries = doc.querySelectorAll('TRACK');
+  tracks = [];
+  entries.forEach(t => {
+    const bpm = parseFloat(t.getAttribute('AverageBpm') || t.getAttribute('Bpm') || 0);
+    const key = t.getAttribute('Tonality') || '';
+    const name = t.getAttribute('Name') || 'Unknown';
+    const artist = t.getAttribute('Artist') || '';
+    const energy = parseInt(t.getAttribute('Energy') || (Math.floor(Math.random() * 6) + 4));
+    if (bpm > 0) tracks.push({ name, artist, bpm: Math.round(bpm), key, energy });
+  });
+  if (tracks.length === 0) {
+    alert('No analysed tracks found. Make sure your tracks are analysed in Rekordbox before exporting.');
+    return;
+  }
+  showParams(tracks.length);
+}
+
+function loadDemo() {
+  tracks = [
+    {name:'Midnight Signal', artist:'Jonas Rathsman', bpm:122, key:'8A', energy:6},
+    {name:'Lost Highway', artist:'Tale Of Us', bpm:120, key:'8B', energy:5},
+    {name:'Subconscious', artist:'Bicep', bpm:124, key:'9A', energy:7},
+    {name:'Glasscat', artist:'Floating Points', bpm:119, key:'7A', energy:5},
+    {name:'Feel Real', artist:'Deptford Goth', bpm:126, key:'9B', energy:8},
+    {name:'Voyager', artist:'Daft Punk', bpm:128, key:'10A', energy:8},
+    {name:'Solace', artist:'Aphex Twin', bpm:118, key:'7B', energy:4},
+    {name:'Opal', artist:'Four Tet', bpm:125, key:'10B', energy:7},
+    {name:'Orbital', artist:'Halcyon', bpm:130, key:'11A', energy:9},
+    {name:'Deep Blue', artist:'Orbital', bpm:132, key:'11B', energy:9},
+    {name:'Cascade', artist:'Bonobo', bpm:123, key:'8A', energy:6},
+    {name:'Afterglow', artist:'Jon Hopkins', bpm:116, key:'6A', energy:4},
+    {name:'Shelter', artist:'Porter Robinson', bpm:128, key:'2B', energy:9},
+    {name:'Faded', artist:'Moderat', bpm:121, key:'1A', energy:6},
+    {name:'Residual', artist:'Nils Frahm', bpm:117, key:'6B', energy:5},
+  ];
+  showParams(tracks.length);
+}
+
+function showParams(count) {
+  const zone = document.getElementById('upload-zone');
+  zone.classList.add('loaded');
+  zone.innerHTML = `
+    <strong style="color:#50d2a0">✓ ${count} tracks loaded</strong>
+    <p>Ready to build your set</p>
+  `;
+  document.getElementById('params-step').style.display = 'block';
+  document.getElementById('btn-step').style.display = 'block';
+}
+
+function getEnergyTargets(vibe, count) {
+  const targets = [];
+  for (let i = 0; i < count; i++) {
+    const pct = i / Math.max(count - 1, 1);
+    if (vibe === 'warmup') {
+      targets.push(4 + Math.round(pct * 5));
+    } else if (vibe === 'closing') {
+      targets.push(9 - Math.round(pct * 5));
+    } else {
+      if (pct < 0.3) targets.push(5 + Math.round(pct / 0.3 * 3));
+      else if (pct < 0.7) targets.push(8 + Math.round((pct - 0.3) / 0.4));
+      else targets.push(9 - Math.round((pct - 0.7) / 0.3 * 3));
+    }
+  }
+  return targets;
+}
+
+function generateSet() {
+  const len = parseInt(document.getElementById('set-length').value);
+  const vibe = document.getElementById('vibe').value;
+  const startKeyPref = document.getElementById('start-key').value;
+  const bpmTol = parseInt(document.getElementById('bpm-tol').value);
+  const energyTargets = getEnergyTargets(vibe, len);
+  const used = new Set();
+  const set = [];
+
+  for (let i = 0; i < len; i++) {
+    const targetEnergy = energyTargets[i];
+    const prevTrack = set[i - 1];
+    let candidates = tracks.filter(t => !used.has(t.name));
+
+    if (prevTrack) {
+      let filtered = candidates.filter(t => {
+        const bpmOk = Math.abs(t.bpm - prevTrack.bpm) <= bpmTol;
+        const keyOk = camelotCompat(prevTrack.key, t.key);
+        return bpmOk && keyOk;
+      });
+      if (filtered.length === 0) filtered = candidates.filter(t => Math.abs(t.bpm - prevTrack.bpm) <= bpmTol * 2);
+      if (filtered.length === 0) filtered = candidates;
+      candidates = filtered;
+    } else if (startKeyPref !== 'any') {
+      const filtered = candidates.filter(t => t.key === startKeyPref);
+      if (filtered.length > 0) candidates = filtered;
+    }
+
+    candidates.sort((a, b) => Math.abs(a.energy - targetEnergy) - Math.abs(b.energy - targetEnergy));
+    const pick = candidates[0];
+    if (!pick) break;
+    set.push(pick);
+    used.add(pick.name);
+  }
+
+  renderResult(set, vibe);
+}
+
+function renderResult(set, vibe) {
+  if (set.length === 0) {
+    document.getElementById('result-area').innerHTML = '<div class="notice">Not enough tracks. Try widening the BPM tolerance.</div>';
+    return;
+  }
+
+  const avgBpm = Math.round(set.reduce((s, t) => s + t.bpm, 0) / set.length);
+  const keys = [...new Set(set.map(t => t.key).filter(Boolean))];
+  let compatCount = 0;
+  for (let i = 1; i < set.length; i++) {
+    if (camelotCompat(set[i - 1].key, set[i].key)) compatCount++;
+  }
+  const compatPct = set.length > 1 ? Math.round(compatCount / (set.length - 1) * 100) : 100;
+  const vibeLabel = {warmup:'Warm-up', peak:'Peak time', closing:'Closing'}[vibe];
+
+  const rows = set.map((t, i) => {
+    const compat = i === 0
+      ? '<span></span>'
+      : camelotCompat(set[i - 1].key, t.key)
+        ? '<div class="compat-dot compat-ok"></div>'
+        : '<div class="compat-dot compat-warn"></div>';
+    return `<div class="track-row">
+      <span class="track-num">${String(i + 1).padStart(2, '0')}</span>
+      <div>
+        <div class="track-name">${t.name}</div>
+        <div class="track-artist">${t.artist}</div>
+      </div>
+      <span class="bpm">${t.bpm}</span>
+      ${keyBadge(t.key)}
+      ${compat}
+    </div>`;
+  }).join('');
+
+  document.getElementById('result-area').innerHTML = `
+    <div class="step">
+      <div class="set-header">
+        <div class="set-title">Your set — ${set.length} tracks</div>
+        <div class="set-badge">${vibeLabel}</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="slabel">Avg BPM</div>
+          <div class="sval">${avgBpm}</div>
+        </div>
+        <div class="stat">
+          <div class="slabel">Harmony</div>
+          <div class="sval">${compatPct}%</div>
+        </div>
+        <div class="stat">
+          <div class="slabel">Keys used</div>
+          <div class="sval">${keys.length}</div>
+        </div>
+      </div>
+      <div class="track-list">
+        <div class="track-row thead">
+          <span>#</span><span>Track</span><span>BPM</span><span>Key</span><span title="Camelot compat">~</span>
+        </div>
+        ${rows}
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#50d2a0"></div>Camelot compatible</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f0a030"></div>Forced transition</div>
+        <div class="legend-item" style="margin-left:auto"><span style="color:#555;font-size:11px">A = minor · B = major</span></div>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
